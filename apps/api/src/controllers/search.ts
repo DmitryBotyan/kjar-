@@ -38,7 +38,11 @@ export async function search(req: Request, res: Response) {
       .where(
         and(
           eq(articles.status, "published"),
-          or(ilike(articles.title, like), ilike(articles.summary, like))
+          or(
+            ilike(articles.title, like),
+            ilike(articles.summary, like),
+            ilike(articles.contentMd, like)
+          )
         )
       )
       .orderBy(desc(articles.updatedAt))

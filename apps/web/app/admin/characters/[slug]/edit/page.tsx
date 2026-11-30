@@ -23,6 +23,7 @@ export default function EditCharacterPage() {
   const [character, setCharacter] = useState<Character | null>(null);
   const [imageUrl, setImageUrl] = useState<string | null>(null);
   const [portraitUrl, setPortraitUrl] = useState<string | null>(null);
+  const [pastImageUrl, setPastImageUrl] = useState<string | null>(null);
   const [stats, setStats] = useState<Record<string, unknown> | null>(null);
   const [species, setSpecies] = useState("");
   const [card, setCard] = useState<CharacterCardValue | null>(null);
@@ -40,6 +41,7 @@ export default function EditCharacterPage() {
         setSpecies(response.data.species || "");
         setImageUrl(response.data.image || null);
         setPortraitUrl(response.data.portrait || null);
+        setPastImageUrl(response.data.pastImage || null);
         setStats(
           statsObject(response.data.statsJson)
         );
@@ -77,6 +79,7 @@ export default function EditCharacterPage() {
         : null,
       image: imageUrl,
       portrait: portraitUrl,
+      pastImage: pastImageUrl,
       statsJson: stats && Object.keys(stats).length > 0 ? stats : null,
       ...card,
     };
@@ -250,6 +253,14 @@ export default function EditCharacterPage() {
             onChange={setImageUrl}
             folder="characters"
             label="Картинка страницы кьяра"
+            crop={false}
+          />
+
+          <ImageUpload
+            value={pastImageUrl || undefined}
+            onChange={setPastImageUrl}
+            folder="characters"
+            label="Прошлый референс / взросление"
             crop={false}
           />
 

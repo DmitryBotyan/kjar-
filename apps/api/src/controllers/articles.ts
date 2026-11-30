@@ -57,7 +57,8 @@ export async function getArticles(req: AuthRequest, res: Response) {
       conditions.push(
         or(
           ilike(articles.title, `%${search}%`),
-          ilike(articles.summary, `%${search}%`)
+          ilike(articles.summary, `%${search}%`),
+          ilike(articles.contentMd, `%${search}%`)
         )!
       );
     }

@@ -45,7 +45,9 @@ export interface Norman {
   name: string;
   summary: string | null;
   description: string | null;
+  // image: основной референс, portrait: портрет для карточки
   image: string | null;
+  portrait?: string | null;
   // Коды справочников norman_gender, norman_occupation, norman_type
   gender: string | null;
   occupation: string | null;
@@ -96,6 +98,8 @@ export interface Character {
   // image для страницы кьяра, portrait вертикальный для колоды
   image: string | null;
   portrait: string | null;
+  // Необязательный архивный референс: прошлый вид или взросление
+  pastImage?: string | null;
   createdAt: string;
   updatedAt: string;
   startedAt?: string | null;

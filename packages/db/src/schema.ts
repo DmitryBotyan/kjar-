@@ -110,6 +110,8 @@ export const normans = pgTable(
     summary: text("summary"),
     description: text("description"),
     image: varchar("image", { length: 500 }),
+    // Вертикальный портрет для карточки в списке; image остаётся основным рефом
+    portrait: varchar("portrait", { length: 500 }),
     // Коды справочников norman_gender, norman_occupation, norman_type
     gender: varchar("gender", { length: 100 }),
     occupation: varchar("occupation", { length: 100 }),
@@ -146,6 +148,8 @@ export const characters = pgTable(
     image: varchar("image", { length: 500 }),
     // Вертикальная картинка для колоды, image остаётся картинкой страницы
     portrait: varchar("portrait", { length: 500 }),
+    // Необязательный архивный референс: прошлый вид или взросление
+    pastImage: varchar("past_image", { length: 500 }),
     // Пусто: «в игре с» берётся из created_at
     startedAt: timestamp("started_at"),
     createdBy: integer("created_by").references(() => users.id),

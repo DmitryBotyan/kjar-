@@ -2507,6 +2507,14 @@ input[type="radio"] {
   min-width: 0;
 }
 
+.kjar-character__past-image {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: var(--r-card);
+  cursor: zoom-in;
+}
+
 .kjar-character__stat-link {
   color: var(--gold);
   text-decoration: underline;

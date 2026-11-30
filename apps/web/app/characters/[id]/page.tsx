@@ -10,6 +10,7 @@ import { DeckPlate } from "@/components/CharacterCard";
 import MarkdownRenderer from "@/components/MarkdownRenderer";
 import CharacterHero from "@/components/CharacterHero";
 import CharacterWorks from "@/components/CharacterWorks";
+import ZoomImage from "@/components/ZoomImage";
 import { getDictionarySet, labelFor, subtypeLabel, typeLabel } from "@/lib/dictionaries";
 import type { Character } from "@/lib/types";
 
@@ -236,6 +237,17 @@ export default async function CharacterPage({ params }: CharacterPageProps) {
               <div className="kjar-empty">
                 <p>Описание этого кьяра ещё не записано.</p>
               </div>
+            )}
+
+            {character.pastImage && (
+              <section className="kjar-character__section">
+                <h2 className="kjar-section__title">Прошлый референс / взросление</h2>
+                <ZoomImage
+                  src={character.pastImage}
+                  alt={`Прошлый референс ${character.name}`}
+                  className="kjar-character__past-image"
+                />
+              </section>
             )}
 
             {character.features && (

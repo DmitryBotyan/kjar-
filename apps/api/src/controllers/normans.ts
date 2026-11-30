@@ -1,5 +1,5 @@
 import type { Request, Response } from "express";
-import { and, asc, desc, eq, ilike, or, sql } from "drizzle-orm";
+import { and, asc, desc, eq, ilike, inArray, or, sql } from "drizzle-orm";
 import { db } from "../db/index.js";
 import { characters, normans } from "@kjar/db";
 import { createError } from "../middlewares/errorHandler.js";
@@ -12,6 +12,8 @@ type NormanInput = {
   summary?: string | null;
   description?: string | null;
   image?: string | null;
+  portrait?: string | null;
+  kjarIds?: number[];
   gender?: string | null;
   occupation?: string | null;
   normanType?: string | null;
@@ -69,6 +71,7 @@ export async function getNormans(req: Request, res: Response) {
       name: normans.name,
       summary: normans.summary,
       image: normans.image,
+      portrait: normans.portrait,
       gender: normans.gender,
       occupation: normans.occupation,
       normanType: normans.normanType,
@@ -121,12 +124,20 @@ export async function createNorman(req: Request, res: Response) {
       summary: data.summary?.trim() || null,
       description: data.description?.trim() || null,
       image: data.image || null,
+      portrait: data.portrait || null,
       gender: data.gender || null,
       occupation: data.occupation || null,
       normanType: data.normanType || null,
       traitsJson: cleanTraits(data.traitsJson)
     })
     .returning();
+
+  if (data.kjarIds && data.kjarIds.length > 0) {
+    await db
+      .update(characters)
+      .set({ tjornId: created.id })
+      .where(inArray(characters.id, data.kjarIds));
+  }
 
   res.status(201).json({ data: created });
 }
@@ -149,6 +160,7 @@ export async function updateNorman(req: Request, res: Response) {
       ...(data.summary !== undefined && { summary: data.summary?.trim() || null }),
       ...(data.description !== undefined && { description: data.description?.trim() || null }),
       ...(data.image !== undefined && { image: data.image || null }),
+      ...(data.portrait !== undefined && { portrait: data.portrait || null }),
       ...(data.gender !== undefined && { gender: data.gender || null }),
       ...(data.occupation !== undefined && { occupation: data.occupation || null }),
       ...(data.normanType !== undefined && { normanType: data.normanType || null }),
@@ -157,6 +169,19 @@ export async function updateNorman(req: Request, res: Response) {
     })
     .where(eq(normans.id, existing.id))
     .returning();
+
+  if (data.kjarIds !== undefined) {
+    await db
+      .update(characters)
+      .set({ tjornId: null })
+      .where(eq(characters.tjornId, existing.id));
+    if (data.kjarIds.length > 0) {
+      await db
+        .update(characters)
+        .set({ tjornId: updated.id })
+        .where(inArray(characters.id, data.kjarIds));
+    }
+  }
 
   res.json({ data: updated });
 }

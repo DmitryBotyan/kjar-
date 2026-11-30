@@ -1,6 +1,6 @@
 "use client";
 
-import { Children, useState } from "react";
+import { Children } from "react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import {
@@ -9,6 +9,7 @@ import {
   withMarkedLines,
   withRichMarks,
 } from "@/lib/markdown";
+import ZoomImage from "@/components/ZoomImage";
 
 interface MarkdownRendererProps {
   content: string;
@@ -22,7 +23,6 @@ export default function MarkdownRenderer({
   variant = "article",
 }: MarkdownRendererProps) {
   const { redline, body } = splitRedline(content);
-  const [zoomed, setZoomed] = useState<string | null>(null);
   const showRedline =
     variant === "ref" ? redline !== false : redline === true;
   const processed =
@@ -103,14 +103,11 @@ export default function MarkdownRenderer({
               </a>
             );
           },
-          img: ({ node, src, alt, ...props }) => (
-            <img
+          img: ({ node, src, alt }) => (
+            <ZoomImage
+              src={src || ""}
+              alt={alt || ""}
               className="kjar-markdown__img"
-              src={src}
-              alt={alt}
-              loading="lazy"
-              onClick={() => src && setZoomed(src)}
-              {...props}
             />
           ),
           // react-markdown 9 не сообщает, строчный ли код: блок узнаётся по
@@ -155,25 +152,6 @@ export default function MarkdownRenderer({
       >
         {processed}
       </ReactMarkdown>
-      {zoomed ? (
-        <div
-          className="kjar-lightbox"
-          role="dialog"
-          aria-modal="true"
-          aria-label="Просмотр картинки"
-          onClick={() => setZoomed(null)}
-        >
-          <img className="kjar-lightbox__img" src={zoomed} alt="" />
-          <button
-            type="button"
-            className="kjar-lightbox__close"
-            onClick={() => setZoomed(null)}
-            aria-label="Закрыть"
-          >
-            ×
-          </button>
-        </div>
-      ) : null}
     </div>
   );
 }

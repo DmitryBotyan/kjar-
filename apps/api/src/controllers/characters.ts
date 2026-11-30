@@ -67,6 +67,7 @@ type CharacterInput = {
   description?: string | null;
   image?: string | null;
   portrait?: string | null;
+  pastImage?: string | null;
   statsJson?: unknown;
   relationsJson?: unknown;
   tjornId?: number | null;
@@ -386,6 +387,7 @@ export async function createCharacter(req: AuthRequest, res: Response) {
         description: data.description || null,
         image: data.image || null,
         portrait: data.portrait || null,
+        pastImage: data.pastImage || null,
         statsJson: data.statsJson || null,
         startedAt: data.startedAt ? new Date(data.startedAt) : null,
         ...cardFields(data),
@@ -492,6 +494,7 @@ export async function updateCharacter(req: AuthRequest, res: Response) {
         ...(data.description !== undefined && { description: data.description }),
         ...(data.image !== undefined && { image: data.image }),
         ...(data.portrait !== undefined && { portrait: data.portrait }),
+        ...(data.pastImage !== undefined && { pastImage: data.pastImage }),
         ...(data.statsJson !== undefined && { statsJson: data.statsJson }),
         ...(data.startedAt !== undefined && {
           startedAt: data.startedAt ? new Date(data.startedAt) : null

@@ -15,6 +15,7 @@ export default function NewCharacterPage() {
   const [error, setError] = useState<string | null>(null);
   const [imageUrl, setImageUrl] = useState<string | null>(null);
   const [portraitUrl, setPortraitUrl] = useState<string | null>(null);
+  const [pastImageUrl, setPastImageUrl] = useState<string | null>(null);
   const [stats, setStats] = useState<Record<string, unknown>>({});
   const [species, setSpecies] = useState("");
   const [card, setCard] = useState<CharacterCardValue | null>(null);
@@ -39,6 +40,7 @@ export default function NewCharacterPage() {
         : null,
       image: imageUrl,
       portrait: portraitUrl,
+      pastImage: pastImageUrl,
       statsJson: Object.keys(stats).length > 0 ? stats : null,
       ...card,
     };
@@ -170,6 +172,14 @@ export default function NewCharacterPage() {
             onChange={setImageUrl}
             folder="characters"
             label="Картинка страницы кьяра"
+            crop={false}
+          />
+
+          <ImageUpload
+            value={pastImageUrl || undefined}
+            onChange={setPastImageUrl}
+            folder="characters"
+            label="Прошлый референс / взросление"
             crop={false}
           />
 

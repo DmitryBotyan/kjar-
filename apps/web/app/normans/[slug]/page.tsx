@@ -54,8 +54,12 @@ export default async function NormanPage({ params }: NormanPageProps) {
           </nav>
 
           <div className="kjar-norman">
-            {norman.image && (
-              <img className="kjar-norman__image" src={norman.image} alt={norman.name} />
+            {(norman.image || norman.portrait) && (
+              <img
+                className="kjar-norman__image"
+                src={norman.image || norman.portrait || ""}
+                alt={norman.name}
+              />
             )}
             <div className="kjar-character__intro">
               <h1 className="kjar-character__title">{norman.name}</h1>

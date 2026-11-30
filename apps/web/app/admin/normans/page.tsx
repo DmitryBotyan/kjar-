@@ -23,6 +23,8 @@ type Draft = {
   summary: string;
   description: string;
   image: string | null;
+  portrait: string | null;
+  kjarIds: number[];
   gender: string;
   occupation: string;
   normanType: string;
@@ -36,6 +38,8 @@ const EMPTY: Draft = {
   summary: "",
   description: "",
   image: null,
+  portrait: null,
+  kjarIds: [],
   gender: "",
   occupation: "",
   normanType: "",
@@ -85,6 +89,7 @@ export default function AdminNormansPage() {
   const [saving, setSaving] = useState(false);
   const [deleteModal, setDeleteModal] = useState<NormanRow | null>(null);
   const [deleting, setDeleting] = useState(false);
+  const [kjars, setKjars] = useState<Array<{ id: number; name: string }>>([]);
   const { entries: traitScales } = useDictionary("norman_trait");
 
   const load = useCallback(async () => {
@@ -104,6 +109,16 @@ export default function AdminNormansPage() {
     load();
   }, [load]);
 
+  useEffect(() => {
+    adminRequest<{ data: Array<{ id: number; name: string }> }>("/characters?limit=500")
+      .then((response) =>
+        setKjars(
+          (response.data || []).sort((a, b) => a.name.localeCompare(b.name, "ru"))
+        )
+      )
+      .catch(() => setKjars([]));
+  }, []);
+
   const startCreate = () => {
     setEditing(null);
     setDraft(EMPTY);
@@ -120,6 +135,8 @@ export default function AdminNormansPage() {
         summary: norman.summary || "",
         description: norman.description || "",
         image: norman.image || null,
+        portrait: norman.portrait || null,
+        kjarIds: (norman.kjars || []).map((kjar) => kjar.id),
         gender: norman.gender || "",
         occupation: norman.occupation || "",
         normanType: norman.normanType || "",
@@ -144,6 +161,8 @@ export default function AdminNormansPage() {
         summary: draft.summary || null,
         description: draft.description || null,
         image: draft.image,
+        portrait: draft.portrait,
+        kjarIds: draft.kjarIds,
         gender: draft.gender || null,
         occupation: draft.occupation || null,
         normanType: draft.normanType || null,
@@ -258,15 +277,24 @@ export default function AdminNormansPage() {
             </div>
 
             <ImageUpload
-              key={editing || "new"}
+              key={`${editing || "new"}-portrait`}
+              value={draft.portrait || undefined}
+              onChange={(url) => set({ portrait: url })}
+              folder="normans"
+              label="Портрет для карточки"
+              aspectRatio={3 / 4}
+            />
+
+            <ImageUpload
+              key={`${editing || "new"}-ref`}
               value={draft.image || undefined}
               onChange={(url) => set({ image: url })}
               folder="normans"
-              label="Портрет"
+              label="Основной реф"
               crop={false}
             />
             <p className="kjar-admin__note">
-              В списке картинка обрезается в квадрат, на странице норманна видна целиком.
+              Портрет показывается в списке норманнов, основной реф открывается на странице.
             </p>
 
             <div className="kjar-sheet__passport">
@@ -320,6 +348,28 @@ export default function AdminNormansPage() {
                 </div>
               </div>
             )}
+
+            <div className="kjar-field">
+              <span className="kjar-label">Кьяры</span>
+              <div className="kjar-tag-picker">
+                {kjars.map((kjar) => (
+                  <label key={kjar.id}>
+                    <input
+                      type="checkbox"
+                      checked={draft.kjarIds.includes(kjar.id)}
+                      onChange={(event) =>
+                        set({
+                          kjarIds: event.target.checked
+                            ? [...draft.kjarIds, kjar.id]
+                            : draft.kjarIds.filter((id) => id !== kjar.id)
+                        })
+                      }
+                    />
+                    {kjar.name}
+                  </label>
+                ))}
+              </div>
+            </div>
 
             <div className="kjar-form-actions">
               <button type="submit" className="kjar-button kjar-button--primary" disabled={saving}>

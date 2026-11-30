@@ -20,6 +20,8 @@ const normanSchema = z.object({
   summary: z.string().optional().nullable(),
   description: z.string().optional().nullable(),
   image: z.string().max(500).optional().nullable(),
+  portrait: z.string().max(500).optional().nullable(),
+  kjarIds: z.array(z.number().int().positive()).optional(),
   gender: z.string().max(100).optional().nullable(),
   occupation: z.string().max(100).optional().nullable(),
   normanType: z.string().max(100).optional().nullable(),

@@ -6,7 +6,7 @@ import { plural } from "@/lib/plural";
 import type { Norman } from "@/lib/types";
 
 export const metadata = {
-  title: "Норманны — KJÁR"
+  title: "Норманны - KJÁR"
 };
 
 type NormansPageProps = {
@@ -152,8 +152,12 @@ export default async function NormansPage({ searchParams }: NormansPageProps) {
                     <li key={norman.id}>
                       <Link className="kjar-norman-card" href={`/normans/${norman.slug}`}>
                         <span className="kjar-norman-card__image">
-                          {norman.image ? (
-                            <img src={norman.image} alt="" loading="lazy" />
+                          {norman.portrait || norman.image ? (
+                            <img
+                              src={norman.portrait || norman.image || ""}
+                              alt=""
+                              loading="lazy"
+                            />
                           ) : (
                             <span />
                           )}
