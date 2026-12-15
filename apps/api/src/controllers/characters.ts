@@ -126,6 +126,15 @@ export async function getCharactersSummary(_req: Request, res: Response) {
   });
 }
 
+// Для выбора родства и тьорна нужны все имена, но не листы и изображения.
+export async function getCharacterOptions(_req: Request, res: Response) {
+  const data = await db
+    .select({ id: characters.id, slug: characters.slug, name: characters.name })
+    .from(characters)
+    .orderBy(characters.name, characters.id);
+  res.json({ data });
+}
+
 export async function getCharacters(req: Request, res: Response) {
   try {
     const { role, status, species, subtype, gender, tag, search, tjorn, limit = "50", offset = "0" } = req.query;
@@ -165,6 +174,7 @@ export async function getCharacters(req: Request, res: Response) {
       conditions.push(
         or(
           ilike(characters.name, `%${search}%`),
+          ilike(characters.slug, `%${search}%`),
           ilike(characters.summary, `%${search}%`),
           ilike(characters.role, `%${search}%`),
           ilike(characters.subtype, `%${search}%`),
@@ -220,7 +230,7 @@ export async function getCharacters(req: Request, res: Response) {
       })
       .from(characters)
       .where(whereClause)
-      .orderBy(desc(characters.createdAt))
+      .orderBy(desc(characters.createdAt), desc(characters.id))
       .limit(Number(limit))
       .offset(Number(offset));
 

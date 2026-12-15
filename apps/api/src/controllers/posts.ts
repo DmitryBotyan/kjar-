@@ -80,7 +80,7 @@ export async function getPosts(req: Request, res: Response) {
       })
       .from(posts)
       .where(whereClause)
-      .orderBy(desc(posts.publishedAt))
+      .orderBy(desc(posts.publishedAt), desc(posts.id))
       .limit(Number(limit))
       .offset(Number(offset));
 

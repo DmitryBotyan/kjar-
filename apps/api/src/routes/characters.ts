@@ -1,5 +1,13 @@
 import { Router } from "express";
-import { getCharacters, getCharactersSummary, getCharacterBySlug, createCharacter, updateCharacter, deleteCharacter } from "../controllers/characters.js";
+import {
+  getCharacters,
+  getCharactersSummary,
+  getCharacterOptions,
+  getCharacterBySlug,
+  createCharacter,
+  updateCharacter,
+  deleteCharacter
+} from "../controllers/characters.js";
 import { createWork, uploadWorkImage } from "../controllers/works.js";
 import { rateLimit } from "../middlewares/rateLimit.js";
 import { antiSpam } from "../middlewares/antiSpam.js";
@@ -58,6 +66,7 @@ const updateCharacterSchema = z.object({
 
 router.get("/", asyncHandler(getCharacters));
 router.get("/summary", asyncHandler(getCharactersSummary));
+router.get("/admin/options", authenticate, requireMinRole("mod"), asyncHandler(getCharacterOptions));
 router.get("/:slug", asyncHandler(getCharacterBySlug));
 
 // Работы присылают игроки без входа: защита формы и отдельные лимиты

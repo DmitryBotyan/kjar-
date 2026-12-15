@@ -201,6 +201,10 @@ async function proxyRequest(
       body: requestBody,
     });
 
+    // После удаления Express отвечает 204. Тело JSON при таком статусе
+    // запрещено, иначе прокси сообщает об ошибке уже после удаления записи.
+    if (response.status === 204) return new NextResponse(null, { status: 204 });
+
     const responseText = await response.text();
     let jsonData: unknown;
     

@@ -794,6 +794,66 @@ input[type="radio"] {
   }
 }
 
+#results {
+  scroll-margin-top: calc(var(--s5) + var(--s3));
+}
+
+.kjar-pagination,
+.kjar-pagination__links,
+.kjar-pagination__number {
+  display: flex;
+  align-items: center;
+  gap: var(--s1);
+}
+
+.kjar-pagination {
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--s2);
+  color: var(--ash);
+  font-family: var(--ui);
+  font-size: var(--t-xs);
+  font-variant-numeric: tabular-nums;
+}
+
+.kjar-pagination__links {
+  flex-wrap: wrap;
+}
+
+.kjar-pagination a,
+.kjar-pagination [aria-current] {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+  padding: var(--s1) var(--s2);
+  border-radius: var(--r-field);
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.kjar-pagination a:hover,
+.kjar-pagination [aria-current] {
+  background: var(--plate);
+  color: var(--gold);
+}
+
+.kjar-pagination [aria-current] {
+  font-weight: 700;
+}
+
+@media (max-width: 640px) {
+  .kjar-pagination__links > a span {
+    display: none;
+  }
+
+  .kjar-pagination__links,
+  .kjar-pagination__number {
+    gap: 0;
+  }
+}
+
 /* Пустые состояния: без рамок, только текст и действие */
 .kjar-empty,
 .kjar-lore__empty,

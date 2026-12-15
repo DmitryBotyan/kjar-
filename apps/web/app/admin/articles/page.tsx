@@ -1,172 +1,28 @@
 "use client";
 
-import { useState, useEffect } from "react";
-import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { fetchFromAdminApi } from "@/lib/admin-api";
-import DeleteConfirmModal from "@/components/admin/DeleteConfirmModal";
+import AdminContentList from "@/components/admin/AdminContentList";
 import type { Article } from "@/lib/types";
 
 export default function AdminArticlesPage() {
-  const router = useRouter();
-  const [articles, setArticles] = useState<Article[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const [deleteModal, setDeleteModal] = useState<{ isOpen: boolean; article: Article | null }>({
-    isOpen: false,
-    article: null,
-  });
-  const [deleting, setDeleting] = useState(false);
-
-  useEffect(() => {
-    const token = localStorage.getItem("authToken");
-    if (!token) {
-      router.push("/admin");
-      return;
-    }
-
-    fetchFromAdminApi<Article[]>("/articles?limit=100")
-      .then((response) => {
-        setArticles(response.data || []);
-      })
-      .catch((e) => {
-        if (e.message.includes("401") || e.message.includes("UNAUTHORIZED")) {
-          localStorage.removeItem("authToken");
-          router.push("/admin");
-        } else {
-          setError(e instanceof Error ? e.message : "Ошибка загрузки");
-        }
-      })
-      .finally(() => {
-        setLoading(false);
-      });
-  }, [router]);
-
-  const handleDeleteClick = (article: Article) => {
-    setDeleteModal({ isOpen: true, article });
-  };
-
-  const handleDeleteConfirm = async () => {
-    const target = deleteModal.article;
-    if (!target) return;
-
-    setDeleting(true);
-    const token = localStorage.getItem("authToken");
-    if (!token) {
-      router.push("/admin");
-      return;
-    }
-
-    try {
-      const response = await fetch(`/api/articles/${target.slug}`, {
-        method: "DELETE",
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
-      });
-
-      if (!response.ok) {
-        const errorData = await response.json();
-        throw new Error(errorData.error?.message || "Ошибка удаления статьи");
-      }
-
-      setArticles(articles.filter((a) => a.id !== target.id));
-      setDeleteModal({ isOpen: false, article: null });
-    } catch (err) {
-      if (err instanceof Error && (err.message.includes("401") || err.message.includes("UNAUTHORIZED"))) {
-        localStorage.removeItem("authToken");
-        router.push("/admin");
-      } else {
-        setError(err instanceof Error ? err.message : "Ошибка удаления статьи");
-      }
-    } finally {
-      setDeleting(false);
-    }
-  };
-
-  if (loading) {
-    return (
-      <div className="kjar-admin">
-        <div className="kjar-admin__loading">Загрузка...</div>
-      </div>
-    );
-  }
-
   return (
-    <div className="kjar-admin">
-      <div className="kjar-admin__header">
-        <h1 className="kjar-admin__title">Управление статьями</h1>
-        <div className="kjar-admin__header-actions">
-          <Link href="/admin/articles/new" className="kjar-button kjar-button--primary">
-            Добавить статью
-          </Link>
-        </div>
-      </div>
-
-      <div className="kjar-admin__content">
-        {error ? <div className="kjar-admin__error">{error}</div> : null}
-
-        {articles.length === 0 ? (
-          <div className="kjar-admin__empty">
-            <p>Статей пока нет</p>
-            <Link href="/admin/articles/new" className="kjar-button kjar-button--primary">
-              Добавить первую статью
-            </Link>
-          </div>
-        ) : (
-          <div className="kjar-admin__table-wrap">
-          <table className="kjar-admin__table">
-            <thead>
-              <tr>
-                <th>ID</th>
-                <th>Название</th>
-                <th>Slug</th>
-                <th>Статус</th>
-                <th>Категория</th>
-                <th>Создано</th>
-                <th>Действия</th>
-              </tr>
-            </thead>
-            <tbody>
-              {articles.map((article) => (
-                <tr key={article.id}>
-                  <td>{article.id}</td>
-                  <td>{article.title}</td>
-                  <td>{article.slug}</td>
-                  <td>{article.status || "draft"}</td>
-                  <td>{article.category?.name || "-"}</td>
-                  <td>{new Date(article.createdAt).toLocaleDateString("ru-RU")}</td>
-                  <td>
-                    <div className="kjar-admin__actions">
-                      <Link href={`/admin/articles/${article.slug}/edit`} className="kjar-admin__action-link">
-                        Редактировать
-                      </Link>
-                      <button
-                        type="button"
-                        onClick={() => handleDeleteClick(article)}
-                        className="kjar-admin__action-link kjar-admin__action-link--danger"
-                      >
-                        Удалить
-                      </button>
-                    </div>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-          </div>
-        )}
-      </div>
-
-      <DeleteConfirmModal
-        isOpen={deleteModal.isOpen}
-        onClose={() => setDeleteModal({ isOpen: false, article: null })}
-        onConfirm={handleDeleteConfirm}
-        title="Удалить статью?"
-        message="Вы уверены, что хотите удалить эту статью? Это действие нельзя отменить."
-        itemName={deleteModal.article?.title}
-        loading={deleting}
-      />
-    </div>
+    <AdminContentList<Article>
+      section="articles"
+      title="Управление статьями"
+      addLabel="Добавить статью"
+      empty="Статей пока нет"
+      deleteTitle="Удалить статью?"
+      itemName={(article) => article.title}
+      columns={["Название", "Slug", "Статус", "Категория", "Создано"]}
+    >
+      {(article) => (
+        <>
+          <td>{article.title}</td>
+          <td>{article.slug}</td>
+          <td>{article.status || "draft"}</td>
+          <td>{article.category?.name || "-"}</td>
+          <td>{new Date(article.createdAt).toLocaleDateString("ru-RU")}</td>
+        </>
+      )}
+    </AdminContentList>
   );
 }

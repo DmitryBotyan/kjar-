@@ -132,12 +132,12 @@ export default function AdminLayoutClient({ children }: { children: ReactNode })
     Promise.all([
       read("/api/contacts?status=new&limit=1"),
       read("/api/comments?approved=false&limit=1"),
-      read("/api/works?approved=false")
+      read("/api/works?approved=false&limit=1")
     ]).then(([contacts, comments, works]) =>
       setCounts({
         contacts: Number(contacts?.total || 0),
         comments: Number(comments?.total || 0),
-        works: Array.isArray(works?.data) ? works.data.length : 0
+        works: Number(works?.total || 0)
       })
     );
   }, []);

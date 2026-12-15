@@ -66,7 +66,7 @@ export async function getThreads(req: Request, res: Response) {
       })
       .from(threads)
       .where(whereClause)
-      .orderBy(desc(threads.isPinned), desc(threads.updatedAt))
+      .orderBy(desc(threads.isPinned), desc(threads.updatedAt), desc(threads.id))
       .limit(Number(limit))
       .offset(Number(offset));
 

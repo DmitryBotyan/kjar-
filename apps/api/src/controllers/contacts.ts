@@ -59,7 +59,7 @@ export async function getContactRequests(req: AuthRequest, res: Response) {
     .select()
     .from(contactRequests)
     .where(whereClause)
-    .orderBy(desc(contactRequests.createdAt))
+    .orderBy(desc(contactRequests.createdAt), desc(contactRequests.id))
     .limit(Number(limit))
     .offset(Number(offset));
 

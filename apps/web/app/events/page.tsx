@@ -1,17 +1,17 @@
 import Link from "next/link";
+import Pagination from "@/components/Pagination";
+import { pageRequest, type PageParams } from "@/lib/pagination";
 import { getEvents } from "@/lib/api";
 import { getDictionarySet, labelFor } from "@/lib/dictionaries";
 import type { DictionaryEntry } from "@/lib/dictionaries";
 import type { Post } from "@/lib/types";
 
 interface EventsPageProps {
-  searchParams: {
+  searchParams: PageParams & {
     eventType?: string;
     participationType?: string;
     eventAudience?: string;
     search?: string;
-    limit?: string;
-    offset?: string;
   };
 }
 
@@ -33,6 +33,7 @@ export default async function EventsPage({ searchParams }: EventsPageProps) {
   let participations: DictionaryEntry[] = [];
   let audiences: DictionaryEntry[] = [];
   let total = 0;
+  const paging = pageRequest(searchParams);
 
   try {
     const response = await getEvents({
@@ -40,8 +41,7 @@ export default async function EventsPage({ searchParams }: EventsPageProps) {
       participationType: searchParams.participationType,
       eventAudience: searchParams.eventAudience,
       search: searchParams.search,
-      limit: searchParams.limit ? parseInt(searchParams.limit) : 50,
-      offset: searchParams.offset ? parseInt(searchParams.offset) : 0
+      ...paging
     });
 
     events = response.data || [];
@@ -57,6 +57,10 @@ export default async function EventsPage({ searchParams }: EventsPageProps) {
   }
 
   const latest = events[0] ?? null;
+
+  const pagination = (
+    <Pagination pathname="/events" params={searchParams} total={total} anchor="#results" />
+  );
 
   return (
     <div className="kjar-events">
@@ -202,15 +206,16 @@ export default async function EventsPage({ searchParams }: EventsPageProps) {
             </form>
           </aside>
 
-          <section className="kjar-events__list" aria-label="Список ивентов">
+          <section id="results" className="kjar-events__list" aria-label="Список ивентов">
             <div className="kjar-events__list-head">
               <div>
                 <h2 className="kjar-events__section-title">Все ивенты</h2>
-                <p className="kjar-events__section-subtitle">
-                  Показано {events.length} из {total}
-                </p>
+                {total <= paging.limit && (
+                  <p className="kjar-events__section-subtitle">Всего {total}</p>
+                )}
               </div>
             </div>
+            {pagination}
 
             {events.length === 0 ? (
               <div className="kjar-empty">
@@ -294,6 +299,7 @@ export default async function EventsPage({ searchParams }: EventsPageProps) {
                 ))}
               </ul>
             )}
+            {pagination}
           </section>
         </div>
       </section>

@@ -3,6 +3,7 @@
 import { useState, useEffect } from "react";
 import { useRouter, useParams } from "next/navigation";
 import Link from "next/link";
+import { useListQuery } from "@/components/admin/AdminList";
 import { fetchFromAdminApi } from "@/lib/admin-api";
 import ImageUpload from "@/components/admin/ImageUpload";
 import PollManager from "@/components/admin/PollManager";
@@ -13,6 +14,7 @@ import type { Post } from "@/lib/types";
 
 export default function EditEventPage() {
   const router = useRouter();
+  const listHref = `/admin/events${useListQuery()}`;
   const params = useParams();
   const slug = params.slug as string;
 
@@ -114,7 +116,7 @@ export default function EditEventPage() {
         throw new Error(errorData.error?.message || "Ошибка обновления ивента");
       }
 
-      router.push("/admin/events");
+      router.push(listHref);
     } catch (err) {
       if (err instanceof Error && (err.message.includes("401") || err.message.includes("UNAUTHORIZED"))) {
         localStorage.removeItem("authToken");
@@ -140,7 +142,7 @@ export default function EditEventPage() {
       <div className="kjar-admin">
         <div className="kjar-admin__empty">
           <p>Ивент не найден</p>
-          <Link href="/admin/events" className="kjar-button kjar-button--primary">
+          <Link href={listHref} className="kjar-button kjar-button--primary">
             Вернуться к списку
           </Link>
         </div>
@@ -152,7 +154,7 @@ export default function EditEventPage() {
     <div className="kjar-admin">
       <div className="kjar-admin__header">
         <h1 className="kjar-admin__title">Редактировать ивент</h1>
-        <Link href="/admin/events" className="kjar-button kjar-button--ghost">
+        <Link href={listHref} className="kjar-button kjar-button--ghost">
           Назад
         </Link>
       </div>
@@ -301,7 +303,7 @@ export default function EditEventPage() {
             >
               {saving ? "Сохранение..." : "Сохранить изменения"}
             </button>
-            <Link href="/admin/events" className="kjar-button kjar-button--ghost">
+            <Link href={listHref} className="kjar-button kjar-button--ghost">
               Отмена
             </Link>
           </div>

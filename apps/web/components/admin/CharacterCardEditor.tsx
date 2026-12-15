@@ -4,11 +4,12 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Plus, Trash2 } from "lucide-react";
 import { useDictionary } from "@/lib/useDictionaries";
+import { useCharacterOptions } from "@/lib/useCharacterOptions";
+import { adminRequest } from "@/lib/useAdminGuard";
 import MarkdownField from "./MarkdownField";
 
 type Kin = { kind: string; name: string; slug: string | null };
 type Achievement = { title: string; note: string | null };
-type Option = { slug: string; name: string };
 type NormanOption = { id: number; name: string };
 
 export type CharacterCardValue = {
@@ -46,7 +47,8 @@ function initialKin(raw: unknown): Kin[] {
 export default function CharacterCardEditor({ initial, onChange }: CharacterCardEditorProps) {
   const { entries: kinds } = useDictionary("character_kinship");
   const [normans, setNormans] = useState<NormanOption[]>([]);
-  const [kjars, setKjars] = useState<Option[]>([]);
+  const [normanError, setNormanError] = useState(false);
+  const { kjars, error: kjarError } = useCharacterOptions(initial?.slug);
 
   const [tjornId, setTjornId] = useState<number | null>(initial?.tjornId ?? null);
   const [favorite, setFavorite] = useState(initial?.favorite || "");
@@ -57,22 +59,10 @@ export default function CharacterCardEditor({ initial, onChange }: CharacterCard
   const [kin, setKin] = useState<Kin[]>(initialKin(initial?.relationsJson));
 
   useEffect(() => {
-    fetch("/api/normans", { cache: "no-store" })
-      .then((response) => response.json())
-      .then((body) => setNormans(body.data || []))
-      .catch(() => setNormans([]));
-    fetch("/api/characters?limit=500", { cache: "no-store" })
-      .then((response) => response.json())
-      .then((body) =>
-        setKjars(
-          (body.data || [])
-            .filter((row: Option) => row.slug !== initial?.slug)
-            .map((row: Option) => ({ slug: row.slug, name: row.name }))
-            .sort((a: Option, b: Option) => a.name.localeCompare(b.name, "ru"))
-        )
-      )
-      .catch(() => setKjars([]));
-  }, [initial?.slug]);
+    adminRequest<{ data: NormanOption[] }>("/normans")
+      .then(({ data }) => setNormans(data))
+      .catch(() => setNormanError(true));
+  }, []);
 
   useEffect(() => {
     onChange({
@@ -104,6 +94,7 @@ export default function CharacterCardEditor({ initial, onChange }: CharacterCard
         <select
           className="kjar-select"
           id="tjorn"
+          disabled={normanError}
           value={tjornId ?? ""}
           onChange={(event) => setTjornId(event.target.value ? Number(event.target.value) : null)}
         >
@@ -114,6 +105,7 @@ export default function CharacterCardEditor({ initial, onChange }: CharacterCard
             </option>
           ))}
         </select>
+        {normanError && <p className="kjar-admin__error">Не удалось загрузить список тьорнов. Обновите страницу.</p>}
         <p className="kjar-sheet__note">
           Имя станет ссылкой на страницу тьорна. Новых тьорнов заводят в разделе{" "}
           <Link href="/admin/normans">Норманны</Link>.
@@ -190,6 +182,7 @@ export default function CharacterCardEditor({ initial, onChange }: CharacterCard
 
         <div className="kjar-sheet__block">
         <h2 className="kjar-sheet__title">Родственные связи и потомство</h2>
+        {kjarError && <p className="kjar-admin__error">{kjarError}</p>}
         <p className="kjar-sheet__note">
           Если родич есть на сайте, выберите его карточку: имя станет ссылкой. Если
           его нет, впишите имя. Вид «Потомок» попадает в графу «Потомство».
@@ -216,6 +209,7 @@ export default function CharacterCardEditor({ initial, onChange }: CharacterCard
             <select
               className="kjar-select"
               aria-label="Карточка кьяра"
+              disabled={Boolean(kjarError)}
               value={row.slug || ""}
               onChange={(event) => linkKjar(index, event.target.value)}
             >

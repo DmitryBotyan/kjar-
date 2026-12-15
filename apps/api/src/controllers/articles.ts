@@ -4,24 +4,13 @@ import { db } from "../db/index.js";
 import { articles, categories, articleTags, tags } from "@kjar/db";
 import { createError } from "../middlewares/errorHandler.js";
 import type { AuthRequest } from "../middlewares/auth.js";
-import { validateQuery, paginationSchema, slugSchema } from "../middlewares/validate.js";
-import { z } from "zod";
 import { slugify } from "../utils/slug.js";
-
-const articlesQuerySchema = paginationSchema.extend({
-  category: z.string().optional(),
-  status: z.enum(["draft", "published", "archived"]).optional(),
-  era: z.string().optional(),
-  tag: z.string().optional(),
-  search: z.string().optional()
-});
 
 export async function getArticles(req: AuthRequest, res: Response) {
   try {
-    // validateQuery на маршруте уже разобрал и заменил req.query, но тип
-    // Express об этом не знает. Повторный parse упал бы на числовом limit
-    const { category, status, era, tag, search, limit, offset } =
-      req.query as unknown as z.infer<typeof articlesQuerySchema>;
+    const { category, status, era, tag, search } = req.query;
+    const limit = Number(req.query.limit);
+    const offset = Number(req.query.offset);
 
     const conditions = [];
 
@@ -38,7 +27,7 @@ export async function getArticles(req: AuthRequest, res: Response) {
     }
 
     // Защита: только авторизованные пользователи с правами mod/admin могут видеть draft
-    if (status) {
+    if (typeof status === "string") {
       if (status === "draft" && (!req.user || !["mod", "admin"].includes(req.user.role))) {
         throw createError("Недостаточно прав для просмотра черновиков", 403, "FORBIDDEN");
       }
@@ -103,7 +92,7 @@ export async function getArticles(req: AuthRequest, res: Response) {
       })
       .from(articles)
       .where(whereClause)
-      .orderBy(desc(articles.updatedAt))
+      .orderBy(desc(articles.updatedAt), desc(articles.id))
       .limit(limit)
       .offset(offset);
 

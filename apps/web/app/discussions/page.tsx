@@ -1,16 +1,16 @@
 import Link from "next/link";
+import Pagination from "@/components/Pagination";
+import { pageRequest, type PageParams } from "@/lib/pagination";
 import { getThreads } from "@/lib/api";
 import { getDictionary, labelFor } from "@/lib/dictionaries";
 import type { DictionaryEntry } from "@/lib/dictionaries";
 import type { Thread } from "@/lib/types";
 
 interface DiscussionsPageProps {
-  searchParams: {
+  searchParams: PageParams & {
     category?: string;
     tag?: string;
     search?: string;
-    limit?: string;
-    offset?: string;
   };
 }
 
@@ -18,14 +18,14 @@ export default async function DiscussionsPage({ searchParams }: DiscussionsPageP
   let threads: Thread[] = [];
   let categories: DictionaryEntry[] = [];
   let total = 0;
+  const paging = pageRequest(searchParams);
 
   try {
     const response = await getThreads({
       category: searchParams.category,
       tag: searchParams.tag,
       search: searchParams.search,
-      limit: searchParams.limit ? parseInt(searchParams.limit) : 50,
-      offset: searchParams.offset ? parseInt(searchParams.offset) : 0
+      ...paging
     });
 
     threads = response.data || [];
@@ -36,6 +36,10 @@ export default async function DiscussionsPage({ searchParams }: DiscussionsPageP
   } catch (error) {
     console.error("Error loading threads:", error);
   }
+
+  const pagination = (
+    <Pagination pathname="/discussions" params={searchParams} total={total} anchor="#results" />
+  );
 
   return (
     <div className="kjar-forum">
@@ -88,7 +92,7 @@ export default async function DiscussionsPage({ searchParams }: DiscussionsPageP
 
       <section className="kjar-forum__body">
         <div className="kjar-forum__inner">
-          <section className="kjar-forum__topics" aria-label="Список тем">
+          <section id="results" className="kjar-forum__topics" aria-label="Список тем">
             <div className="kjar-forum__topics-head">
               <div>
                 <h2 className="kjar-forum__section-title">
@@ -96,9 +100,9 @@ export default async function DiscussionsPage({ searchParams }: DiscussionsPageP
                     ? labelFor(categories, searchParams.category)
                     : "Актуальные темы"}
                 </h2>
-                <p className="kjar-forum__section-subtitle">
-                  Показано {threads.length} из {total}
-                </p>
+                {total <= paging.limit && (
+                  <p className="kjar-forum__section-subtitle">Всего {total}</p>
+                )}
               </div>
               <form className="kjar-searchbar" method="get" action="/discussions">
                 {searchParams.category && (
@@ -117,6 +121,7 @@ export default async function DiscussionsPage({ searchParams }: DiscussionsPageP
                 </button>
               </form>
             </div>
+            {pagination}
 
             {threads.length === 0 ? (
               <div className="kjar-empty">
@@ -188,6 +193,7 @@ export default async function DiscussionsPage({ searchParams }: DiscussionsPageP
                 ))}
               </ul>
             )}
+            {pagination}
           </section>
         </div>
       </section>

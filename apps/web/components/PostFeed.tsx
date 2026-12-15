@@ -1,15 +1,15 @@
 import Link from "next/link";
+import Pagination from "@/components/Pagination";
+import { pageRequest, type PageParams } from "@/lib/pagination";
 import { getPosts, getTags } from "@/lib/api";
 import { getDictionarySet } from "@/lib/dictionaries";
 import type { DictionaryEntry } from "@/lib/dictionaries";
 import type { Post, Tag } from "@/lib/types";
 
-export type PostFeedParams = {
+export type PostFeedParams = PageParams & {
   tag?: string;
   section?: string;
   search?: string;
-  limit?: string;
-  offset?: string;
 };
 
 type PostFeedProps = {
@@ -45,6 +45,7 @@ export default async function PostFeed({
   let tags: Tag[] = [];
   let sections: DictionaryEntry[] = [];
   let total = 0;
+  const paging = pageRequest(searchParams);
 
   try {
     const [postsRes, tagsRes, dictionaries] = await Promise.all([
@@ -52,8 +53,7 @@ export default async function PostFeed({
         tag: searchParams.tag,
         section: section || searchParams.section,
         search: searchParams.search,
-        limit: searchParams.limit ? parseInt(searchParams.limit) : 50,
-        offset: searchParams.offset ? parseInt(searchParams.offset) : 0
+        ...paging
       }),
       getTags().catch(() => ({ data: [] })),
       getDictionarySet().catch(() => null)
@@ -68,6 +68,10 @@ export default async function PostFeed({
   }
 
   const [lead, ...rest] = posts;
+
+  const pagination = (
+    <Pagination pathname={action} params={searchParams} total={total} anchor="#results" />
+  );
 
   return (
     <div className="kjar-lore">
@@ -125,7 +129,8 @@ export default async function PostFeed({
       </section>
 
       <section className="kjar-lore__body">
-        <div className="kjar-lore__inner">
+        <div id="results" className="kjar-lore__inner kjar-updates__inner">
+          {pagination}
           {posts.length === 0 ? (
             <div className="kjar-empty">
               <p>{empty}</p>
@@ -164,9 +169,7 @@ export default async function PostFeed({
                   <div className="kjar-section__head kjar-updates__more">
                     <div>
                       <h2 className="kjar-section__title">Все записи</h2>
-                      <p className="kjar-section__note">
-                        Показано {posts.length} из {total}
-                      </p>
+                      {total <= paging.limit && <p className="kjar-section__note">Всего {total}</p>}
                     </div>
                   </div>
 
@@ -200,6 +203,7 @@ export default async function PostFeed({
               )}
             </div>
           )}
+          {pagination}
         </div>
       </section>
     </div>

@@ -1,4 +1,6 @@
 import Link from "next/link";
+import Pagination from "@/components/Pagination";
+import { pageHref, pageRequest, type PageParams } from "@/lib/pagination";
 import CharacterCard from "@/components/CharacterCard";
 import { getCharacters, getDeckSummary, getTags } from "@/lib/api";
 import {
@@ -10,25 +12,14 @@ import type { DictionaryEntry } from "@/lib/dictionaries";
 import type { Character, DeckSummary, Tag } from "@/lib/types";
 
 interface CharactersPageProps {
-  searchParams: {
+  searchParams: PageParams & {
     role?: string;
     gender?: string;
     species?: string;
     subtype?: string;
     tag?: string;
     search?: string;
-    limit?: string;
-    offset?: string;
   };
-}
-
-function deckHref(params: Record<string, string | undefined>) {
-  const query = new URLSearchParams();
-  Object.entries(params).forEach(([key, value]) => {
-    if (value) query.set(key, value);
-  });
-  const text = query.toString();
-  return text ? `/characters?${text}` : "/characters";
 }
 
 export default async function CharactersPage({ searchParams }: CharactersPageProps) {
@@ -38,6 +29,7 @@ export default async function CharactersPage({ searchParams }: CharactersPagePro
   let species: DictionaryEntry[] = [];
   let summary: DeckSummary = { total: 0, byRole: [], bySpecies: [] };
   let total = 0;
+  const paging = pageRequest(searchParams);
   let dictionariesSet: Awaited<ReturnType<typeof getDictionarySet>> | null = null;
   let summaryLoaded = false;
   let loadError = false;
@@ -53,8 +45,7 @@ export default async function CharactersPage({ searchParams }: CharactersPagePro
         subtype: searchParams.subtype,
         tag: searchParams.tag,
         search: searchParams.search,
-        limit: searchParams.limit ? parseInt(searchParams.limit) : 50,
-        offset: searchParams.offset ? parseInt(searchParams.offset) : 0
+        ...paging
       }),
       getTags(),
       getDictionarySet(),
@@ -102,6 +93,10 @@ export default async function CharactersPage({ searchParams }: CharactersPagePro
   const activeSubtypes =
     subtypeGroup && dictionariesSet ? dictionariesSet[subtypeGroup] : [];
 
+  const pagination = (
+    <Pagination pathname="/characters" params={searchParams} total={total} anchor="#results" />
+  );
+
   return (
     <div className="kjar-characters">
       <section className="kjar-characters__hero">
@@ -143,7 +138,7 @@ export default async function CharactersPage({ searchParams }: CharactersPagePro
             <div className="kjar-albums__head">
               <h2 className="kjar-characters__section-title">Альбомы</h2>
               {activeAlbum && (
-                <Link className="kjar-albums__reset" href={deckHref({ ...searchParams, species: undefined })}>
+                <Link className="kjar-albums__reset" href={pageHref("/characters", { ...searchParams, species: undefined }, 1)}>
                   Вся колода
                 </Link>
               )}
@@ -155,7 +150,7 @@ export default async function CharactersPage({ searchParams }: CharactersPagePro
                     className={`kjar-album${
                       album.code === searchParams.species ? " kjar-album--active" : ""
                     }`}
-                    href={deckHref({ species: album.code })}
+                    href={pageHref("/characters", { species: album.code }, 1)}
                     aria-current={album.code === searchParams.species ? "page" : undefined}
                   >
                     <span className="kjar-album__cover">
@@ -295,17 +290,18 @@ export default async function CharactersPage({ searchParams }: CharactersPagePro
             </form>
           </aside>
 
-          <section className="kjar-characters__list" aria-label="Список кьяров">
+          <section id="results" className="kjar-characters__list" aria-label="Список кьяров">
             <div className="kjar-characters__list-head">
               <div>
                 <h2 className="kjar-characters__section-title">
                   {activeAlbum ? activeAlbum.label : "Карты"}
                 </h2>
-                <p className="kjar-characters__section-subtitle">
-                  Показано {characters.length} из {total}
-                </p>
+                {total <= paging.limit && (
+                  <p className="kjar-characters__section-subtitle">Всего {total}</p>
+                )}
               </div>
             </div>
+            {pagination}
 
             {loadError ? (
               <div className="kjar-empty">
@@ -330,6 +326,7 @@ export default async function CharactersPage({ searchParams }: CharactersPagePro
                 ))}
               </ul>
             )}
+            {pagination}
           </section>
         </div>
       </section>

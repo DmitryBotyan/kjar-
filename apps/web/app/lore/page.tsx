@@ -1,14 +1,14 @@
 import Link from "next/link";
+import Pagination from "@/components/Pagination";
+import { pageRequest, type PageParams } from "@/lib/pagination";
 import { getArticles, getCategories, getTags } from "@/lib/api";
 import type { Article, Category, Tag } from "@/lib/types";
 
 interface LoreIndexPageProps {
-  searchParams: {
+  searchParams: PageParams & {
     category?: string;
     tag?: string;
     search?: string;
-    limit?: string;
-    offset?: string;
   };
 }
 
@@ -19,6 +19,7 @@ export default async function LoreIndexPage({ searchParams }: LoreIndexPageProps
   let categories: Category[] = [];
   let tags: Tag[] = [];
   let total = 0;
+  const paging = pageRequest(searchParams);
   let loadError = false;
 
   // Категории и теги не должны исчезать из-за сбоя списка статей, и наоборот.
@@ -28,8 +29,7 @@ export default async function LoreIndexPage({ searchParams }: LoreIndexPageProps
         category: searchParams.category,
         tag: searchParams.tag,
         search: searchParams.search,
-        limit: searchParams.limit ? parseInt(searchParams.limit) : 50,
-        offset: searchParams.offset ? parseInt(searchParams.offset) : 0,
+        ...paging,
         status: "published"
       }),
       getCategories(),
@@ -55,6 +55,10 @@ export default async function LoreIndexPage({ searchParams }: LoreIndexPageProps
   } else {
     console.error("[Lore Page] Error loading tags:", tagsResult.reason);
   }
+
+  const pagination = (
+    <Pagination pathname="/lore" params={searchParams} total={total} anchor="#results" />
+  );
 
   return (
     <div className="kjar-lore">
@@ -154,15 +158,16 @@ export default async function LoreIndexPage({ searchParams }: LoreIndexPageProps
             </form>
           </aside>
 
-          <section className="kjar-lore__list" aria-label="Список статей">
+          <section id="results" className="kjar-lore__list" aria-label="Список статей">
             <div className="kjar-lore__list-head">
               <div>
                 <h2 className="kjar-lore__section-title">Статьи</h2>
-                <p className="kjar-lore__section-subtitle">
-                  Показано {articles.length} из {total}
-                </p>
+                {total <= paging.limit && (
+                  <p className="kjar-lore__section-subtitle">Всего {total}</p>
+                )}
               </div>
             </div>
+            {pagination}
 
             {loadError ? (
               <div className="kjar-lore__empty">
@@ -232,6 +237,7 @@ export default async function LoreIndexPage({ searchParams }: LoreIndexPageProps
                 ))}
               </ul>
             )}
+            {pagination}
           </section>
         </div>
       </section>

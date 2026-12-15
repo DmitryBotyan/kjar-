@@ -3,12 +3,14 @@
 import { useState, useEffect } from "react";
 import { useRouter, useParams } from "next/navigation";
 import Link from "next/link";
+import { useListQuery } from "@/components/admin/AdminList";
 import { fetchFromAdminApi } from "@/lib/admin-api";
 import MarkdownField from "@/components/admin/MarkdownField";
 import type { Article, Category, Tag } from "@/lib/types";
 
 export default function EditArticlePage() {
   const router = useRouter();
+  const listHref = `/admin/articles${useListQuery()}`;
   const params = useParams();
   const slug = params.slug as string;
 
@@ -87,7 +89,7 @@ export default function EditArticlePage() {
         throw new Error(errorData.error?.message || "Ошибка обновления статьи");
       }
 
-      router.push("/admin/articles");
+      router.push(listHref);
     } catch (err) {
       if (err instanceof Error && (err.message.includes("401") || err.message.includes("UNAUTHORIZED"))) {
         localStorage.removeItem("authToken");
@@ -113,7 +115,7 @@ export default function EditArticlePage() {
       <div className="kjar-admin">
         <div className="kjar-admin__empty">
           <p>Статья не найдена</p>
-          <Link href="/admin/articles" className="kjar-button kjar-button--primary">
+          <Link href={listHref} className="kjar-button kjar-button--primary">
             Вернуться к списку
           </Link>
         </div>
@@ -125,7 +127,7 @@ export default function EditArticlePage() {
     <div className="kjar-admin">
       <div className="kjar-admin__header">
         <h1 className="kjar-admin__title">Редактировать статью</h1>
-        <Link href="/admin/articles" className="kjar-button kjar-button--ghost">
+        <Link href={listHref} className="kjar-button kjar-button--ghost">
           Назад
         </Link>
       </div>
@@ -252,7 +254,7 @@ export default function EditArticlePage() {
             >
               {saving ? "Сохранение..." : "Сохранить изменения"}
             </button>
-            <Link href="/admin/articles" className="kjar-button kjar-button--ghost">
+            <Link href={listHref} className="kjar-button kjar-button--ghost">
               Отмена
             </Link>
           </div>

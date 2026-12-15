@@ -5,6 +5,7 @@ import DeleteConfirmModal from "@/components/admin/DeleteConfirmModal";
 import ImageUpload from "@/components/admin/ImageUpload";
 import { adminRequest, useAdminGuard } from "@/lib/useAdminGuard";
 import { useDictionary } from "@/lib/useDictionaries";
+import { useCharacterOptions } from "@/lib/useCharacterOptions";
 import type { DictionaryGroup } from "@/lib/dictionaries";
 import type { Norman } from "@/lib/types";
 
@@ -89,7 +90,7 @@ export default function AdminNormansPage() {
   const [saving, setSaving] = useState(false);
   const [deleteModal, setDeleteModal] = useState<NormanRow | null>(null);
   const [deleting, setDeleting] = useState(false);
-  const [kjars, setKjars] = useState<Array<{ id: number; name: string }>>([]);
+  const { kjars, error: kjarError } = useCharacterOptions();
   const { entries: traitScales } = useDictionary("norman_trait");
 
   const load = useCallback(async () => {
@@ -108,16 +109,6 @@ export default function AdminNormansPage() {
   useEffect(() => {
     load();
   }, [load]);
-
-  useEffect(() => {
-    adminRequest<{ data: Array<{ id: number; name: string }> }>("/characters?limit=500")
-      .then((response) =>
-        setKjars(
-          (response.data || []).sort((a, b) => a.name.localeCompare(b.name, "ru"))
-        )
-      )
-      .catch(() => setKjars([]));
-  }, []);
 
   const startCreate = () => {
     setEditing(null);
@@ -351,6 +342,7 @@ export default function AdminNormansPage() {
 
             <div className="kjar-field">
               <span className="kjar-label">Кьяры</span>
+              {kjarError && <p className="kjar-admin__error">{kjarError}</p>}
               <div className="kjar-tag-picker">
                 {kjars.map((kjar) => (
                   <label key={kjar.id}>

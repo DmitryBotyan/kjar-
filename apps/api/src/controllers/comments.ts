@@ -235,7 +235,7 @@ export async function getAllComments(req: Request, res: Response) {
     .select()
     .from(comments)
     .where(whereClause)
-    .orderBy(desc(comments.createdAt))
+    .orderBy(desc(comments.createdAt), desc(comments.id))
     .limit(limit)
     .offset(offset);
 

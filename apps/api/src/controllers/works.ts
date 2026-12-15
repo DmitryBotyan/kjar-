@@ -1,5 +1,5 @@
 import type { Request, Response } from "express";
-import { desc, eq } from "drizzle-orm";
+import { count, desc, eq } from "drizzle-orm";
 import { db } from "../db/index.js";
 import { characters, characterWorks } from "@kjar/db";
 import { createError } from "../middlewares/errorHandler.js";
@@ -57,7 +57,12 @@ export async function createWork(req: Request, res: Response) {
 }
 
 export async function getAllWorks(req: Request, res: Response) {
-  const approved = req.query.approved as string | undefined;
+  const { approved } = req.query;
+  const limit = Number(req.query.limit);
+  const offset = Number(req.query.offset);
+  const whereClause = approved === undefined
+    ? undefined
+    : eq(characterWorks.isApproved, approved === "true");
 
   const rows = await db
     .select({
@@ -72,15 +77,13 @@ export async function getAllWorks(req: Request, res: Response) {
     })
     .from(characterWorks)
     .innerJoin(characters, eq(characterWorks.characterId, characters.id))
-    .where(
-      approved === "true" || approved === "false"
-        ? eq(characterWorks.isApproved, approved === "true")
-        : undefined
-    )
-    .orderBy(desc(characterWorks.createdAt))
-    .limit(200);
+    .where(whereClause)
+    .orderBy(desc(characterWorks.createdAt), desc(characterWorks.id))
+    .limit(limit)
+    .offset(offset);
 
-  res.json({ data: rows });
+  const [result] = await db.select({ total: count() }).from(characterWorks).where(whereClause);
+  res.json({ data: rows, total: result.total, limit, offset });
 }
 
 export async function updateWorkApproval(req: Request, res: Response) {

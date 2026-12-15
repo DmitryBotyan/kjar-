@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import type { DictionaryEntry, DictionaryGroup } from "./dictionaries";
+import { adminRequest } from "./useAdminGuard";
 
 // Формы админки запрашивают по справочнику каждая; кэш в памяти вкладки
 // избавляет от повторных запросов при переходах между страницами.
@@ -15,13 +16,7 @@ async function load(group: DictionaryGroup): Promise<DictionaryEntry[]> {
   const pending = inFlight.get(group);
   if (pending) return pending;
 
-  const request = fetch(`/api/dictionaries?group=${encodeURIComponent(group)}`, {
-    cache: "no-store"
-  })
-    .then((response) => {
-      if (!response.ok) throw new Error(`HTTP ${response.status}`);
-      return response.json();
-    })
+  const request = adminRequest<{ data: DictionaryEntry[] }>(`/dictionaries?group=${encodeURIComponent(group)}`)
     .then((body) => {
       const entries: DictionaryEntry[] = body?.data || [];
       cache.set(group, entries);

@@ -22,12 +22,12 @@ export default function AdminOverviewPage() {
     Promise.all([
       read<{ total?: number }>("/contacts?status=new&limit=1"),
       read<{ total?: number }>("/comments?approved=false&limit=1"),
-      read<{ data?: unknown[] }>("/works?approved=false")
+      read<{ total?: number }>("/works?approved=false&limit=1")
     ]).then(([contacts, comments, works]) =>
       setPending({
         contacts: Number(contacts?.total || 0),
         comments: Number(comments?.total || 0),
-        works: Array.isArray(works?.data) ? works.data.length : 0
+        works: Number(works?.total || 0)
       })
     );
   }, []);

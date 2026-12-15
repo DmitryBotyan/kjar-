@@ -15,7 +15,8 @@ const router = Router();
 
 router.use(authenticate);
 
-// Отдельный лимит на загрузку: 30 файлов в час с одного аккаунта
+// Обычные аккаунты делят 30 запросов в час между обоими способами загрузки.
+// Роль для исключения редакции проверяет authenticate выше.
 const uploadLimit = rateLimit(30, 60 * 60 * 1000, "upload");
 
 router.post(

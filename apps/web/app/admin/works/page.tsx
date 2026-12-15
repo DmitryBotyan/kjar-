@@ -1,9 +1,10 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useState } from "react";
 import Link from "next/link";
 import DeleteConfirmModal from "@/components/admin/DeleteConfirmModal";
-import { adminRequest, useAdminGuard } from "@/lib/useAdminGuard";
+import AdminList, { useAdminList } from "@/components/admin/AdminList";
+import { adminRequest } from "@/lib/useAdminGuard";
 
 interface WorkRow {
   id: number;
@@ -17,33 +18,10 @@ interface WorkRow {
 }
 
 export default function AdminWorksPage() {
-  const { requireToken, handleError } = useAdminGuard();
-  const [works, setWorks] = useState<WorkRow[]>([]);
-  const [filter, setFilter] = useState("false");
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const list = useAdminList<WorkRow>("/works", "approved", "false");
+  const { items: works, filter, setFilter, setError, handleError } = list;
   const [deleteModal, setDeleteModal] = useState<WorkRow | null>(null);
   const [deleting, setDeleting] = useState(false);
-
-  const load = useCallback(async () => {
-    if (!requireToken()) return;
-
-    setLoading(true);
-    try {
-      const query = filter ? `?approved=${filter}` : "";
-      const response = await adminRequest<{ data: WorkRow[] }>(`/works${query}`);
-      setWorks(response.data || []);
-      setError(null);
-    } catch (loadError) {
-      setError(handleError(loadError, "Не удалось загрузить работы"));
-    } finally {
-      setLoading(false);
-    }
-  }, [filter, requireToken, handleError]);
-
-  useEffect(() => {
-    load();
-  }, [load]);
 
   const toggleApproval = async (work: WorkRow) => {
     try {
@@ -51,13 +29,7 @@ export default function AdminWorksPage() {
         method: "PATCH",
         body: JSON.stringify({ isApproved: !work.isApproved })
       });
-      setWorks((prev) =>
-        filter
-          ? prev.filter((item) => item.id !== work.id)
-          : prev.map((item) =>
-              item.id === work.id ? { ...item, isApproved: !item.isApproved } : item
-            )
-      );
+      list.reload();
     } catch (updateError) {
       setError(handleError(updateError, "Не удалось изменить работу"));
     }
@@ -69,12 +41,12 @@ export default function AdminWorksPage() {
     setDeleting(true);
     try {
       await adminRequest(`/works/${deleteModal.id}`, { method: "DELETE" });
-      setWorks((prev) => prev.filter((item) => item.id !== deleteModal.id));
-      setDeleteModal(null);
+      list.reload();
     } catch (deleteError) {
       setError(handleError(deleteError, "Не удалось удалить работу"));
     } finally {
       setDeleting(false);
+      setDeleteModal(null);
     }
   };
 
@@ -103,68 +75,66 @@ export default function AdminWorksPage() {
           </div>
         </div>
 
-        {error ? <div className="kjar-admin__error">{error}</div> : null}
-
-        {loading ? (
-          <div className="kjar-admin__loading">Загрузка...</div>
-        ) : works.length === 0 ? (
-          <div className="kjar-admin__empty">
-            <p>{filter === "false" ? "Новых работ нет" : "Работ нет"}</p>
-          </div>
-        ) : (
-          <div className="kjar-admin__table-wrap">
-            <table className="kjar-admin__table">
-              <thead>
-                <tr>
-                  <th>Работа</th>
-                  <th>Кьяр</th>
-                  <th>Автор</th>
-                  <th>Прислана</th>
-                  <th>Статус</th>
-                  <th>Действия</th>
-                </tr>
-              </thead>
-              <tbody>
-                {works.map((work) => (
-                  <tr key={work.id}>
-                    <td>
-                      <a href={work.image} target="_blank" rel="noreferrer">
-                        <img className="kjar-admin__thumb" src={work.image} alt={work.title || ""} />
-                      </a>
-                      {work.title && <div>{work.title}</div>}
-                    </td>
-                    <td>
-                      <Link href={`/characters/${work.characterSlug}`} target="_blank">
-                        {work.characterName}
-                      </Link>
-                    </td>
-                    <td>{work.authorName}</td>
-                    <td>{new Date(work.createdAt).toLocaleString("ru-RU")}</td>
-                    <td>{work.isApproved ? "На сайте" : "Ждёт"}</td>
-                    <td>
-                      <div className="kjar-admin__actions">
-                        <button
-                          type="button"
-                          className="kjar-admin__action-link"
-                          onClick={() => toggleApproval(work)}
-                        >
-                          {work.isApproved ? "Снять" : "Одобрить"}
-                        </button>
-                        <button
-                          type="button"
-                          className="kjar-admin__action-link kjar-admin__action-link--danger"
-                          onClick={() => setDeleteModal(work)}
-                        >
-                          Удалить
-                        </button>
-                      </div>
-                    </td>
+        <AdminList list={list}>
+          {works.length === 0 ? (
+            <div className="kjar-admin__empty">
+              <p>{filter === "false" ? "Новых работ нет" : "Работ нет"}</p>
+            </div>
+          ) : (
+            <div className="kjar-admin__table-wrap">
+              <table className="kjar-admin__table">
+                <thead>
+                  <tr>
+                    <th>Работа</th>
+                    <th>Кьяр</th>
+                    <th>Автор</th>
+                    <th>Прислана</th>
+                    <th>Статус</th>
+                    <th>Действия</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
+                </thead>
+                <tbody>
+                  {works.map((work) => (
+                    <tr key={work.id}>
+                      <td>
+                        <a href={work.image} target="_blank" rel="noreferrer">
+                          <img className="kjar-admin__thumb" src={work.image} alt={work.title || ""} />
+                        </a>
+                        {work.title && <div>{work.title}</div>}
+                      </td>
+                      <td>
+                        <Link href={`/characters/${work.characterSlug}`} target="_blank">
+                          {work.characterName}
+                        </Link>
+                      </td>
+                      <td>{work.authorName}</td>
+                      <td>{new Date(work.createdAt).toLocaleString("ru-RU")}</td>
+                      <td>{work.isApproved ? "На сайте" : "Ждёт"}</td>
+                      <td>
+                        <div className="kjar-admin__actions">
+                          <button
+                            type="button"
+                            className="kjar-admin__action-link"
+                            onClick={() => toggleApproval(work)}
+                          >
+                            {work.isApproved ? "Снять" : "Одобрить"}
+                          </button>
+                          <button
+                            type="button"
+                            className="kjar-admin__action-link kjar-admin__action-link--danger"
+                            onClick={() => setDeleteModal(work)}
+                          >
+                            Удалить
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </AdminList>
       </div>
 
       <DeleteConfirmModal

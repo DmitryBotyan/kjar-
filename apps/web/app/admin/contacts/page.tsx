@@ -1,8 +1,9 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useState } from "react";
 import DeleteConfirmModal from "@/components/admin/DeleteConfirmModal";
-import { adminRequest, useAdminGuard } from "@/lib/useAdminGuard";
+import AdminList, { useAdminList } from "@/components/admin/AdminList";
+import { adminRequest } from "@/lib/useAdminGuard";
 import { useDictionary } from "@/lib/useDictionaries";
 import { labelFor } from "@/lib/dictionaries";
 
@@ -26,38 +27,11 @@ const STATUSES = [
 ];
 
 export default function AdminContactsPage() {
-  const { requireToken, handleError } = useAdminGuard();
+  const list = useAdminList<ContactRequest>("/contacts", "status");
+  const { items: requests, filter, setFilter, setError, handleError } = list;
   const { entries: requestTypes } = useDictionary("contact_request_type");
-  const [requests, setRequests] = useState<ContactRequest[]>([]);
-  // Со сводки на главной приходят по ссылке ?status=new, учитываем это
-  const [filter, setFilter] = useState(() => {
-    if (typeof window === "undefined") return "";
-    return new URLSearchParams(window.location.search).get("status") || "";
-  });
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
   const [deleteModal, setDeleteModal] = useState<ContactRequest | null>(null);
   const [deleting, setDeleting] = useState(false);
-
-  const load = useCallback(async () => {
-    if (!requireToken()) return;
-
-    setLoading(true);
-    try {
-      const query = filter ? `?status=${filter}` : "";
-      const response = await adminRequest<{ data: ContactRequest[] }>(`/contacts${query}`);
-      setRequests(response.data || []);
-      setError(null);
-    } catch (loadError) {
-      setError(handleError(loadError, "Не удалось загрузить обращения"));
-    } finally {
-      setLoading(false);
-    }
-  }, [filter, requireToken, handleError]);
-
-  useEffect(() => {
-    load();
-  }, [load]);
 
   const changeStatus = async (request: ContactRequest, status: string) => {
     try {
@@ -65,7 +39,7 @@ export default function AdminContactsPage() {
         method: "PATCH",
         body: JSON.stringify({ status })
       });
-      setRequests((prev) => prev.map((item) => (item.id === request.id ? { ...item, status } : item)));
+      list.reload();
     } catch (updateError) {
       setError(handleError(updateError, "Не удалось изменить статус"));
     }
@@ -77,12 +51,12 @@ export default function AdminContactsPage() {
     setDeleting(true);
     try {
       await adminRequest(`/contacts/${deleteModal.id}`, { method: "DELETE" });
-      setRequests((prev) => prev.filter((item) => item.id !== deleteModal.id));
-      setDeleteModal(null);
+      list.reload();
     } catch (deleteError) {
       setError(handleError(deleteError, "Не удалось удалить обращение"));
     } finally {
       setDeleting(false);
+      setDeleteModal(null);
     }
   };
 
@@ -114,84 +88,82 @@ export default function AdminContactsPage() {
           </div>
         </div>
 
-        {error ? <div className="kjar-admin__error">{error}</div> : null}
-
-        {loading ? (
-          <div className="kjar-admin__loading">Загрузка...</div>
-        ) : requests.length === 0 ? (
-          <div className="kjar-admin__empty">
-            <p>Обращений нет</p>
-          </div>
-        ) : (
-          <div className="kjar-admin__table-wrap">
-            <table className="kjar-admin__table">
-              <thead>
-                <tr>
-                  <th>Дата</th>
-                  <th>Имя</th>
-                  <th>Связь</th>
-                  <th>Тип</th>
-                  <th>Тема и сообщение</th>
-                  <th>Статус</th>
-                  <th>Действия</th>
-                </tr>
-              </thead>
-              <tbody>
-                {requests.map((request) => (
-                  <tr key={request.id}>
-                    <td>{new Date(request.createdAt).toLocaleString("ru-RU")}</td>
-                    <td>{request.name}</td>
-                    <td>{request.contact}</td>
-                    <td>{labelFor(requestTypes, request.requestType) || "—"}</td>
-                    <td>
-                      <strong>{request.subject}</strong>
-                      <br />
-                      {request.message}
-                      {/* Ссылки показаны текстом: их прислал посетитель, открывать вслепую не стоит */}
-                      {request.attachments && (
-                        <p className="kjar-admin__note kjar-admin__pre">{request.attachments}</p>
-                      )}
-                      {request.imagesJson && request.imagesJson.length > 0 && (
-                        <div className="kjar-admin__thumbs">
-                          {request.imagesJson.map((url) => (
-                            <a key={url} href={url} target="_blank" rel="noreferrer">
-                              <img src={url} alt="Приложение к обращению" loading="lazy" />
-                            </a>
-                          ))}
-                        </div>
-                      )}
-                    </td>
-                    <td>
-                      <select
-                        className="kjar-select"
-                        value={request.status}
-                        aria-label={`Статус обращения от ${request.name}`}
-                        onChange={(event) => changeStatus(request, event.target.value)}
-                      >
-                        {STATUSES.map((status) => (
-                          <option key={status.value} value={status.value}>
-                            {status.label}
-                          </option>
-                        ))}
-                      </select>
-                    </td>
-                    <td>
-                      <div className="kjar-admin__actions">
-                        <button
-                          type="button"
-                          className="kjar-admin__action-link kjar-admin__action-link--danger"
-                          onClick={() => setDeleteModal(request)}
-                        >
-                          Удалить
-                        </button>
-                      </div>
-                    </td>
+        <AdminList list={list}>
+          {requests.length === 0 ? (
+            <div className="kjar-admin__empty">
+              <p>Обращений нет</p>
+            </div>
+          ) : (
+            <div className="kjar-admin__table-wrap">
+              <table className="kjar-admin__table">
+                <thead>
+                  <tr>
+                    <th>Дата</th>
+                    <th>Имя</th>
+                    <th>Связь</th>
+                    <th>Тип</th>
+                    <th>Тема и сообщение</th>
+                    <th>Статус</th>
+                    <th>Действия</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
+                </thead>
+                <tbody>
+                  {requests.map((request) => (
+                    <tr key={request.id}>
+                      <td>{new Date(request.createdAt).toLocaleString("ru-RU")}</td>
+                      <td>{request.name}</td>
+                      <td>{request.contact}</td>
+                    <td>{labelFor(requestTypes, request.requestType) || "Не указан"}</td>
+                      <td>
+                        <strong>{request.subject}</strong>
+                        <br />
+                        {request.message}
+                        {/* Ссылки показаны текстом: их прислал посетитель, открывать вслепую не стоит */}
+                        {request.attachments && (
+                          <p className="kjar-admin__note kjar-admin__pre">{request.attachments}</p>
+                        )}
+                        {request.imagesJson && request.imagesJson.length > 0 && (
+                          <div className="kjar-admin__thumbs">
+                            {request.imagesJson.map((url) => (
+                              <a key={url} href={url} target="_blank" rel="noreferrer">
+                                <img src={url} alt="Приложение к обращению" loading="lazy" />
+                              </a>
+                            ))}
+                          </div>
+                        )}
+                      </td>
+                      <td>
+                        <select
+                          className="kjar-select"
+                          value={request.status}
+                          aria-label={`Статус обращения от ${request.name}`}
+                          onChange={(event) => changeStatus(request, event.target.value)}
+                        >
+                          {STATUSES.map((status) => (
+                            <option key={status.value} value={status.value}>
+                              {status.label}
+                            </option>
+                          ))}
+                        </select>
+                      </td>
+                      <td>
+                        <div className="kjar-admin__actions">
+                          <button
+                            type="button"
+                            className="kjar-admin__action-link kjar-admin__action-link--danger"
+                            onClick={() => setDeleteModal(request)}
+                          >
+                            Удалить
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </AdminList>
       </div>
 
       <DeleteConfirmModal
